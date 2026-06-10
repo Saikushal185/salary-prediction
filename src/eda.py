@@ -34,6 +34,24 @@ def run_eda() -> None:
     ax.set_title("Income by Job Level")
     _save(fig, "income_by_job_level.png")
 
+    fig, ax = plt.subplots(figsize=(10, 5))
+    order = df.groupby("JobRole")["MonthlyIncome"].median().sort_values().index
+    sns.boxplot(data=df, x="MonthlyIncome", y="JobRole", order=order, ax=ax)
+    ax.set_title("Income by Job Role")
+    _save(fig, "income_by_job_role.png")
+
+    fig, ax = plt.subplots(figsize=(7, 5))
+    sns.scatterplot(data=df, x="TotalWorkingYears", y="MonthlyIncome",
+                    hue="JobLevel", palette="viridis", alpha=0.6, ax=ax)
+    ax.set_title("Income vs Total Working Years")
+    _save(fig, "income_vs_experience.png")
+
+    fig, ax = plt.subplots(figsize=(7, 6))
+    sns.heatmap(df.select_dtypes("number").corr(), annot=True, fmt=".2f",
+                cmap="coolwarm", center=0, ax=ax)
+    ax.set_title("Numeric Feature Correlations")
+    _save(fig, "correlation_heatmap.png")
+
     print(f"EDA plots saved to {REPORTS_DIR}")
 
 
