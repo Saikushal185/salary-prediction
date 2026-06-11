@@ -8,8 +8,10 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from sklearn.ensemble import RandomForestRegressor
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+from xgboost import XGBRegressor
 
 from data_prep import get_train_test
 from eda import run_eda
@@ -21,6 +23,12 @@ REPORTS_DIR = ROOT / "reports"
 def build_models() -> dict:
     return {
         "Linear Regression": LinearRegression(),
+        "Random Forest": RandomForestRegressor(
+            n_estimators=300, max_depth=12, random_state=42, n_jobs=-1
+        ),
+        "XGBoost": XGBRegressor(
+            n_estimators=400, max_depth=4, learning_rate=0.05, random_state=42
+        ),
     }
 
 
