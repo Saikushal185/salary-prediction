@@ -6,6 +6,10 @@ Run from the project root:
 
 from pathlib import Path
 
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import RandomForestRegressor
@@ -41,6 +45,20 @@ def evaluate(model, X_test, y_test) -> dict:
     }
 
 
+def plot_feature_importance(model, feature_names, name: str) -> None:
+    if hasattr(model, "feature_importances_"):
+        imp = pd.Series(model.feature_importances_, index=feature_names)
+    else:
+        imp = pd.Series(abs(model.coef_), index=feature_names)
+    imp = imp.nlargest(15).sort_values()
+    fig, ax = plt.subplots(figsize=(8, 6))
+    imp.plot(kind="barh", color="seagreen", ax=ax)
+    ax.set_title(f"Top 15 Features — {name}")
+    fig.tight_layout()
+    fig.savefig(REPORTS_DIR / f"feature_importance_{name.lower().replace(' ', '_')}.png", dpi=150)
+    plt.close(fig)
+
+
 def main() -> None:
     REPORTS_DIR.mkdir(exist_ok=True)
 
@@ -48,9 +66,12 @@ def main() -> None:
     X_train, X_test, y_train, y_test = get_train_test()
 
     results = {}
+    fitted = {}
     for name, model in build_models().items():
         model.fit(X_train, y_train)
         results[name] = evaluate(model, X_test, y_test)
+        fitted[name] = model
+        plot_feature_importance(model, X_train.columns, name)
 
     comparison = pd.DataFrame(results).T.round(3)
     comparison.to_csv(REPORTS_DIR / "model_comparison.csv")
