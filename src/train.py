@@ -6,6 +6,7 @@ Run from the project root:
 
 from pathlib import Path
 
+import joblib
 import matplotlib
 
 matplotlib.use("Agg")
@@ -21,6 +22,7 @@ from data_prep import get_train_test
 from eda import run_eda
 
 ROOT = Path(__file__).resolve().parents[1]
+MODELS_DIR = ROOT / "models"
 REPORTS_DIR = ROOT / "reports"
 
 
@@ -60,6 +62,7 @@ def plot_feature_importance(model, feature_names, name: str) -> None:
 
 
 def main() -> None:
+    MODELS_DIR.mkdir(exist_ok=True)
     REPORTS_DIR.mkdir(exist_ok=True)
 
     run_eda()
@@ -77,6 +80,17 @@ def main() -> None:
     comparison.to_csv(REPORTS_DIR / "model_comparison.csv")
     print("\nModel comparison:\n")
     print(comparison.to_string())
+
+    best_name = comparison["RMSE"].idxmin()
+    joblib.dump(
+        {
+            "model": fitted[best_name],
+            "columns": list(X_train.columns),
+            "name": best_name,
+        },
+        MODELS_DIR / "salary_model.joblib",
+    )
+    print(f"\nBest model ({best_name}) saved to models/salary_model.joblib")
 
 
 if __name__ == "__main__":
