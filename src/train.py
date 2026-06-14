@@ -20,6 +20,7 @@ from xgboost import XGBRegressor
 
 from data_prep import get_train_test
 from eda import run_eda
+from intervals import evaluate_calibration, fit_quantile_models
 
 ROOT = Path(__file__).resolve().parents[1]
 MODELS_DIR = ROOT / "models"
@@ -81,16 +82,22 @@ def main() -> None:
     print("\nModel comparison:\n")
     print(comparison.to_string())
 
+    # --- Prediction intervals: fit 10th/50th/90th-percentile quantile models
+    # and verify their 80% interval is actually calibrated on held-out data.
+    quantile_models = fit_quantile_models(X_train, y_train)
+    evaluate_calibration(quantile_models, X_test, y_test)
+
     best_name = comparison["RMSE"].idxmin()
     joblib.dump(
         {
             "model": fitted[best_name],
+            "quantile_models": quantile_models,
             "columns": list(X_train.columns),
             "name": best_name,
         },
         MODELS_DIR / "salary_model.joblib",
     )
-    print(f"\nBest model ({best_name}) saved to models/salary_model.joblib")
+    print(f"\nBest model ({best_name}) + quantile interval models saved to models/salary_model.joblib")
 
 
 if __name__ == "__main__":
