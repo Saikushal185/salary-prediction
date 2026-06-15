@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from data_prep import CATEGORICAL_FEATURES, engineer_features, load_data
+from intervals import predict_interval
 
 MODEL_PATH = ROOT / "models" / "salary_model.joblib"
 
@@ -77,3 +78,18 @@ if submitted:
     monthly = float(bundle["model"].predict(row)[0])
     st.success(f"Predicted monthly income: **${monthly:,.0f}**  (≈ ${monthly * 12:,.0f}/year)")
 
+    # 80% prediction interval from the quantile models (if present in the bundle).
+    if bundle.get("quantile_models"):
+        pi = predict_interval(bundle["quantile_models"], row).iloc[0]
+        lo, hi = float(pi["lower"]), float(pi["upper"])
+        st.info(
+            f"**80% prediction interval:** ${lo:,.0f} – ${hi:,.0f} per month. "
+            "The true salary for someone with these attributes falls in this "
+            "range ~80% of the time (calibrated on held-out data — see "
+            "`reports/interval_calibration.csv`)."
+        )
+        st.caption(
+            "Wide ranges signal genuine uncertainty rather than a precise number; "
+            "a fairness audit (error parity + counterfactual gender flip) is in "
+            "`reports/fairness_*.csv`."
+        )
