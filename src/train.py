@@ -1,4 +1,4 @@
-"""Train and compare salary regression models.
+"""Train and compare salary regression models; saves the best one for the app.
 
 Run from the project root:
     python src/train.py
@@ -20,6 +20,7 @@ from xgboost import XGBRegressor
 
 from data_prep import get_train_test
 from eda import run_eda
+from fairness import run_audit
 from intervals import evaluate_calibration, fit_quantile_models
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -87,7 +88,16 @@ def main() -> None:
     quantile_models = fit_quantile_models(X_train, y_train)
     evaluate_calibration(quantile_models, X_test, y_test)
 
+    # --- Fairness audit: reconstruct raw Gender from the one-hot column
+    # (drop_first=True keeps Gender_Male; absence => Female) and audit the best
+    # point model for error parity and counterfactual pay gap.
     best_name = comparison["RMSE"].idxmin()
+    raw_test = pd.DataFrame(index=X_test.index)
+    raw_test["Gender"] = ["Male" if v == 1 else "Female" for v in X_test["Gender_Male"]]
+    run_audit(fitted[best_name], X_test, y_test, raw_test)
+
+    # Persist the best point model + quantile models + training column order,
+    # which the Streamlit app needs to encode user input identically.
     joblib.dump(
         {
             "model": fitted[best_name],
