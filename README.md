@@ -40,3 +40,7 @@ streamlit run streamlit_app/app.py   # prediction app
 
 - Job level is by far the strongest salary predictor, followed by total working years and job role.
 - Tree-based models comfortably beat Linear Regression on this dataset.
+
+## Recent upgrades
+- **Prediction intervals**: gradient-boosted quantile models give an 80% salary range, not a false-precision point estimate (empirical coverage ~81% on held-out data, `reports/interval_calibration.csv`).
+- **Fairness audit**: error-parity by gender + a counterfactual gender-flip test isolate the model's own pay-gap contribution (signed shift ~$2 — effectively no direct gender effect). See `reports/fairness_*.csv`.
